@@ -1,0 +1,1 @@
+{ "name": "@infinity/worker", "version": "1.0.0", "private": true, "type": "module", "scripts": { "dev": "wrangler dev --config wrangler.dev.jsonc --port 8787 --ip 127.0.0.1", "deploy": "wrangler deploy" }, "dependencies": { "@infinity/engine": "*" } }

@@ -1,0 +1,16 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "infinity-ai",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "../web/dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "COMPANY", "class_name": "CompanyDO" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CompanyDO"] }],
+  "triggers": { "crons": ["*/15 2-13 * * *"] },
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true },
+  // Plain settings. OWNER_CONTACT is shown on the privacy page; fill it in before opening registration to the public. Secrets (OWNER_KEY, OWNER_TOTP, GROQ_API_KEY, GEMINI_API_KEY, GITHUB_TOKEN) are set with: npx wrangler secret put NAME
+  "vars": { "LLM_DAILY_CALLS": "120", "LLM_ENABLED": "true", "WORKERS_AI_MODEL": "@cf/openai/gpt-oss-20b", "GROQ_MODEL": "openai/gpt-oss-20b", "GEMINI_MODEL": "gemini-flash-latest", "GITHUB_REPO": "", "OWNER_CONTACT": "npm run golive" }
+}

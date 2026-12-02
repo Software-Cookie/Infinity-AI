@@ -1,0 +1,27 @@
+/** Makers of the CC BY 4.0 models used on the campus: what it is, title, author, page. Full list with changes: docs/THIRD_PARTY.md */
+export const MAKERS: [string, string, string, string][] = [
+  ['treadmill', 'Treadmill Machine', 'Sousinho', 'https://sketchfab.com/3d-models/faed3a2a275b4fd68089e1d8bdfb7f89'],
+  ['dumbbell rack', 'Dumbbell Rack', 'MH', 'https://sketchfab.com/3d-models/868439c605cf441e83d54a5fcfd64ab6'],
+  ['table tennis table', 'Ping Pong Table', 'MH', 'https://sketchfab.com/3d-models/e3600e525d444209bc69b32de44c6bb8'],
+  ['foosball table', 'Foosball Table', 'owestgate', 'https://sketchfab.com/3d-models/1303a318d4584639acef729b9fd296fc'],
+  ['coffee machine', 'Commercial Coffee Machine', 'M.Reslan', 'https://sketchfab.com/3d-models/bab05bc7805d4b0dbc2cdcbb48441956'],
+  ['water cooler', 'Water cooler', 'tboiston', 'https://sketchfab.com/3d-models/4b88c4c4e94c497ca39f831f374e89fc'],
+  ['server rack', 'Server Rack', 'Spellkaze', 'https://sketchfab.com/3d-models/62f6779cb7e448b19aaf58544c3c7218'],
+  ['fridge', 'Refrigerator - Grey Polished Metal', 'Glowbox 3D', 'https://sketchfab.com/3d-models/2071bda681b642218b6829b82e4fd93b'],
+  ['printer', 'MFP Office Printer', 'Red Fox / nokillnando', 'https://sketchfab.com/3d-models/d55f6fca7c3d45c883bbff770672970d'],
+  ['keyboards', 'Wireless keyboard', 'Dmytro Rohovyi', 'https://sketchfab.com/3d-models/620c9d52d9e44b4da8aa7931ff0152b2'],
+  ['laptops', 'Laptop', 'Brandon Westlake', 'https://sketchfab.com/3d-models/a651092825974fc5a405129d4f50a7d2'],
+  ['first-aid bed', 'Hospital Bed', 'CobbleGames', 'https://sketchfab.com/3d-models/02ab679ff3f24018a8bcaf30b3b2cd47'],
+  ['bean bags', 'Simple Bean Bag', 'AleixoAlonso', 'https://sketchfab.com/3d-models/64d111cec3d842f09cbb8c68b1e49c8d'],
+  ['bicycles', 'Yellow bicycle', 'Erinada', 'https://sketchfab.com/3d-models/4cc719f387cb4cb4aea6e12a27e06e2e'],
+  ['whiteboards', 'Whiteboard', 'tboiston', 'https://sketchfab.com/3d-models/d0b05bd140734a799666f0a29e1fe1bb'],
+  ['mugs', 'Coffee Mug', 'Ole Gunnar Isager', 'https://sketchfab.com/3d-models/5f5ccee1514c440887c072fae8e0d699'],
+  ['desk phones', 'Office Phone', 'maxdragonn', 'https://sketchfab.com/3d-models/4176a01b6d0b4d13ad165c0df278a6b5'],
+  ['city bus', 'Generic Town Bus', 'own.guest', 'https://sketchfab.com/3d-models/14fe03d792914d51b6c6250b393c44fd'],
+  ['city offices', 'Low rise wall to wall office building', 'aitortilla01', 'https://sketchfab.com/3d-models/1f341f8261af4fb6a0dc910c2aae37a6'],
+  ['city offices', 'Mid rise wall to wall office building', 'aitortilla01', 'https://sketchfab.com/3d-models/4d2c3f3450ef4e849056b88b49873ce2'],
+  ['city apartments', 'Hi rise apartment building', 'aitortilla01', 'https://sketchfab.com/3d-models/f8c0a550cd1e441f85b46caeba6632f3'],
+  ['city apartments', 'New York styled hi rise apartment building', 'aitortilla01', 'https://sketchfab.com/3d-models/14e3d5743f7546d5bb7f3befc72c9057'],
+  ['city offices', 'Low rise wall to wall office building', 'aitortilla01', 'https://sketchfab.com/3d-models/2dd3bdd5e0724eb1b1025a922fa754cf'],
+  ['cars and traffic', 'Generic passenger car pack', 'Comrade1280', 'https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5']
+];

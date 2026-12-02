@@ -1,0 +1,20 @@
+// Everything before a release, in one command:  npm run check        (skip browser parts with: npm run check -- --fast)
+// Starts its own clean servers (office open, office closed), so it never touches your local company.
+import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import net from 'node:net'; import path from 'node:path';
+const fast = process.argv.includes('--fast'), win = process.platform === 'win32', root = process.cwd(), res = []; const KEY = 'local-owner-key-for-testing';
+const step = (name, cmd, args, o = {}) => { const t = Date.now(); console.log('\n== ' + name); const r = spawnSync(cmd, args, { stdio: 'inherit', shell: win, ...o }); const ok = r.status === 0; res.push([ok, name, ((Date.now() - t) / 1000).toFixed(0) + ' s']); return ok; };
+const free = () => new Promise(r => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+const wait = async (u, ms) => { const end = Date.now() + ms; while (Date.now() < end) { try { const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); if (r.ok) return true; } catch { /* not yet */ } await new Promise(r => setTimeout(r, 500)); } return false; };
+async function server(devTime) {
+  const port = await free(), dir = path.join(root, '.cache', 'check-' + port), log = path.join(root, '.cache', 'check.log'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); const out = fs.openSync(log, 'w');
+  const bin = path.join(root, 'node_modules', 'wrangler', 'bin', 'wrangler.js'); const args = [bin, 'dev', '--config', 'wrangler.dev.jsonc', '--port', String(port), '--ip', '127.0.0.1', '--persist-to', dir, '--var', 'OWNER_KEY:' + KEY, '--inspector-port', String(await free()), '--show-interactive-dev-session=false', ...(devTime ? ['--var', 'DEV_TIME:' + devTime] : [])];
+  const p = spawn(process.execPath, args, { cwd: path.join(root, 'apps', 'worker'), stdio: ['ignore', out, out], detached: !win }); const base = 'http://127.0.0.1:' + port; if (!(await wait(base + '/api/health', 90000))) { console.error(fs.readFileSync(log, 'utf8').slice(-2000)); throw new Error('the local server did not start'); }
+  return { base, stop() { if (win) spawnSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore' }); else try { process.kill(-p.pid, 'SIGTERM'); } catch { /* gone */ } setTimeout(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }), 1500); } };
+}
+const go = step('Types', 'npm', ['run', 'typecheck', '--silent']) & step('Engine tests', 'npx', ['vitest', 'run', '--silent']) & step('Build', 'npm', ['run', 'build', '--silent']);
+if (go) {
+  const day = (() => { const d = new Date(Date.now() + 19800000); do d.setUTCDate(d.getUTCDate() + 1); while ([0, 6].includes(d.getUTCDay()) || ['01-26', '08-15', '10-02'].includes(d.toISOString().slice(5, 10))); return d.toISOString().slice(0, 10); })();
+  for (const [name, t] of [['office open', day + 'T10:20'], ['office closed', day + 'T20:30'], ...(fast ? [] : [['browser', day + 'T20:30']])]) { let s; try { s = await server(t); const env = { ...process.env, BASE: s.base, OWNER_KEY: KEY, DEV: '1' }; if (name !== 'browser') { step('API, ' + name, process.execPath, ['scripts/apitest.mjs'], { env, shell: false }); step('Pages and headers, ' + name, process.execPath, ['scripts/smoke.mjs', s.base], { env, shell: false }); } else { step('Browser journeys', process.execPath, ['scripts/uitest.mjs'], { env, shell: false }); step('Physics', process.execPath, ['scripts/physicstest.mjs'], { env, shell: false }); } } catch (e) { res.push([false, name + ': ' + e.message, '']); } finally { s?.stop(); } }
+  step('Deploy rehearsal', 'npx', ['wrangler', 'deploy', '--dry-run', '--outdir', '../../.cache/dry'], { cwd: path.join(root, 'apps', 'worker') });
+}
+console.log('\n' + res.map(([ok, n, t]) => (ok ? 'PASS  ' : 'FAIL  ') + n.padEnd(34) + t).join('\n')); const bad = res.some(r => !r[0]); console.log(bad ? '\nNot ready.' : '\nReady to publish.'); setTimeout(() => process.exit(bad ? 1 : 0), 2500);

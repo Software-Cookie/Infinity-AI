@@ -1,0 +1,6 @@
+import { test, expect } from 'vitest';
+import { SEATS, getSeat, ROOMS } from '../src/campus';
+import { routeToSeat, approach, free } from '../src/nav';
+test('every seat is reachable from the main gate', () => { const g = getSeat('yard.gate'); const bad: string[] = []; const t0 = performance.now(); for (const s of SEATS) { const r = routeToSeat(0, [g.x, g.z], s.id); if (!r) bad.push(s.id); } console.log(SEATS.length, 'seats', ROOMS.length, 'rooms', Math.round(performance.now() - t0), 'ms'); expect(bad).toEqual([]); });
+test('rooms with doors are entered through them', () => { const g = getSeat('yard.gate'); for (const r of ROOMS.filter(r => r.privacy === 'knock')) { const s = SEATS.find(s => s.room === r.id)!; const legs = routeToSeat(0, [g.x, g.z], s.id)!; const d = legs.filter(l => l.k === 'door' && l.room === r.id); expect(d.length, r.id).toBe(1); expect(d[0].into, r.id).toBe(true); } });
+test('leaving a room passes its door in the out direction', () => { for (const r of ROOMS.filter(r => r.privacy === 'knock')) { const s = SEATS.find(s => s.room === r.id)!; const legs = routeToSeat(s.floor, approach(s), 'yard.gate')!; const d = legs.filter(l => l.k === 'door' && l.room === r.id); expect(d.length, r.id).toBe(1); expect(d[0].into, r.id).toBe(false); } });

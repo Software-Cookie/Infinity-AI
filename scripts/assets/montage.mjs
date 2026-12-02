@@ -1,0 +1,5 @@
+// node scripts/assets/montage.mjs <outFile> <cols> <cell> <files...>   Contact sheet with file names.
+import sharp from 'sharp'; import path from 'node:path';
+const [out, cols, cell, ...files] = process.argv.slice(2); const C = Number(cols), S = Number(cell); const rows = Math.ceil(files.length / C);
+const parts = []; for (let i = 0; i < files.length; i++) { const x = (i % C) * S, y = Math.floor(i / C) * (S + 18); let im; try { im = await sharp(files[i]).resize(S, S, { fit: 'contain', background: '#808080' }).toBuffer(); } catch { continue; } parts.push({ input: im, left: x, top: y }); const name = path.basename(files[i]).replace(/\.\w+$/, '').replace(/&/g, '+'); parts.push({ input: Buffer.from(`<svg width="${S}" height="18"><rect width="100%" height="100%" fill="#111"/><text x="3" y="13" font-size="11" font-family="Arial" fill="#fff">${name}</text></svg>`), left: x, top: y + S }); }
+await sharp({ create: { width: C * S, height: rows * (S + 18), channels: 3, background: '#808080' } }).composite(parts).jpeg({ quality: 86 }).toFile(out); console.log(out, files.length);

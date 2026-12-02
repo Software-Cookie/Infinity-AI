@@ -1,0 +1,207 @@
+<section class="cover"><img src="web/campus.webp"><div class="grad"></div><div class="b"><h1>Deployment and Production Guide</h1><p>Every step from an empty computer to a live company on the internet, at zero cost. No Oracle account and no credit card.</p><div class="m">Infinity AI, version 1.1, 30 November 2026</div></div></section>
+
+<h1 class="pb">Start here</h1>
+<p class="lead">You need about 20 minutes. Do sections 1 to 5 in order. Everything after that is optional or for later.</p>
+<div class="note green"><p><b>The short way.</b> With Node.js installed, open a terminal in the project folder and run two commands. The second one tests the project, signs you in to Cloudflare, publishes, creates your owner key and checks the live site.</p><pre>npm ci
+npm run golive</pre><p>Sections 1 to 5 explain each step and what you should see.</p></div>
+<h2>What you will have at the end</h2>
+<ul><li>A public address such as <code>https://infinity-ai.YOURNAME.workers.dev</code></li><li>A company that opens by itself at 9:00 and closes at 17:00 IST on working days</li><li>A private founder console that only you can open</li><li>A monthly bill of ₹0</li></ul>
+<h2>What you need</h2>
+<table><tr><th style="width:30%">Item</th><th>Needed?</th><th>Cost</th><th>Card?</th></tr>
+<tr><td>A computer with Windows, macOS or Linux</td><td>Yes</td><td>You have it</td><td></td></tr>
+<tr><td>Node.js 22 or newer</td><td>Yes</td><td>Free</td><td>No</td></tr>
+<tr><td>Cloudflare account (free plan)</td><td>Yes</td><td>Free</td><td>No</td></tr>
+<tr><td>GitHub account</td><td>Recommended, for automatic updates</td><td>Free</td><td>No</td></tr>
+<tr><td>Groq key (free AI models)</td><td>Optional</td><td>Free</td><td>No</td></tr>
+<tr><td>Google Gemini key (free AI models)</td><td>Optional</td><td>Free</td><td>No</td></tr>
+<tr><td>Your own domain name</td><td>Optional</td><td>Paid yearly to a registrar</td><td>Yes</td></tr></table>
+<div class="note green"><p><b>Nothing here can charge you.</b> On the Cloudflare free plan, when a daily limit is reached the service pauses until 00:00 UTC. It does not bill you. Do not add a payment method and do not upgrade to "Workers Paid".</p></div>
+<h2>Why Cloudflare and not Oracle</h2>
+<table><tr><th style="width:22%"></th><th>Oracle free server</th><th>Cloudflare free plan (used here)</th></tr><tr><td>Sign-up</td><td>Card check; sign-ups are often refused</td><td>Email only</td></tr><tr><td>Upkeep</td><td>You patch and restart a Linux server</td><td>No server to look after</td></tr><tr><td>Idle risk</td><td>Idle machines can be reclaimed</td><td>Never sleeps, wakes by itself</td></tr><tr><td>Database</td><td>You install and back it up</td><td>Built in (SQLite in a Durable Object)</td></tr></table>
+
+<h1><span class="n">1</span>Install the tools</h1>
+<div class="step"><i>1</i><div><p><b>Install Node.js.</b> Open <a href="https://nodejs.org">nodejs.org</a>, download the version marked LTS and install it with the default options.</p></div></div>
+<div class="step"><i>2</i><div><p><b>Open a terminal in the project folder.</b> On Windows, open the folder <code>Infinity AI</code> in File Explorer, click the address bar, type <code>powershell</code> and press Enter.</p></div></div>
+<div class="step"><i>3</i><div><p><b>Check Node.js.</b></p><pre>node -v</pre><p class="ok">Expected: v22 or a higher number.</p></div></div>
+<div class="step"><i>4</i><div><p><b>Install the project's packages.</b> This takes one to three minutes.</p><pre>npm ci</pre><p class="ok">Expected: "added ... packages". Notes about install scripts or funding are harmless.</p></div></div>
+<div class="step"><i>5</i><div><p><b>Run the checks.</b> About two minutes. They use a clean private server and never touch your own company.</p><pre>npm run check -- --fast</pre><p class="ok">Expected at the end: "Ready to publish."</p><p>Without <code>--fast</code> it also drives a real browser through the site and the physics. That needs Google Chrome.</p></div></div>
+
+<h1><span class="n">2</span>Run it on your own computer</h1>
+<p>This step proves everything works before you put it on the internet. No account is needed.</p>
+<div class="step"><i>1</i><div><p><b>Create the local secrets file.</b></p><pre><span class="c"># Windows</span>
+copy apps\worker\.dev.vars.example apps\worker\.dev.vars
+<span class="c"># macOS or Linux</span>
+cp apps/worker/.dev.vars.example apps/worker/.dev.vars</pre><p>Open <code>apps/worker/.dev.vars</code> in a text editor and change <code>OWNER_KEY</code> to a password of at least 12 characters. This file stays on your computer.</p></div></div>
+<div class="step"><i>2</i><div><p><b>Start it.</b></p><pre>npm run dev</pre><p class="ok">Expected: "Ready on http://127.0.0.1:8787".</p></div></div>
+<div class="step"><i>3</i><div><p><b>Look around.</b> Open <code>http://127.0.0.1:8787/campus</code>. During office hours you see the live company. At other times you see a replay. Then open <code>/console</code> and sign in with your owner key.</p></div></div>
+<div class="step"><i>4</i><div><p><b>Stop it</b> with Ctrl + C.</p></div></div>
+<div class="note blue"><p><b>Test any hour of the day.</b> This runs the local company as if it were 9:18 on 1 December, just before the stand-up:</p><pre>npm run build
+cd apps/worker
+npx wrangler dev --config wrangler.dev.jsonc --port 8787 --var DEV_TIME:2026-12-01T09:18</pre><p>Run <code>cd ../..</code> afterwards. The pretend clock only exists in local runs.</p></div>
+
+<h1><span class="n">3</span>Create your Cloudflare account</h1>
+<div class="step"><i>1</i><div><p>Open <a href="https://dash.cloudflare.com/sign-up">dash.cloudflare.com/sign-up</a>. Enter your email and a strong password. Confirm the email.</p></div></div>
+<div class="step"><i>2</i><div><p>Skip any offer to add a domain or a plan. In the left menu open <b>Workers</b>. If it asks for a <b>workers.dev subdomain</b>, choose a short name. It becomes part of your public address.</p></div></div>
+<div class="step"><i>3</i><div><p>Open your profile, then <b>Authentication</b>, and turn on two-factor authentication. This protects the whole company.</p></div></div>
+
+
+<h1><span class="n">4</span>Go live</h1>
+<p>Run this in your own terminal window, in the main project folder:</p><pre>npm run golive</pre>
+<table><tr><th style="width:8%">Step</th><th style="width:34%">What happens</th><th>What you do</th></tr>
+<tr><td>1</td><td>The project is checked and built</td><td>Wait about two minutes. If a line says FAIL, nothing is published</td></tr>
+<tr><td>2</td><td>Cloudflare sign-in</td><td>A browser page opens. Press <b>Allow</b>. Later runs skip this</td></tr>
+<tr><td>3</td><td>Contact for the privacy page</td><td>Type an email or form address, or press Enter and add it later</td></tr>
+<tr><td>4</td><td>Publishing (380 files, 76 MB, once)</td><td>The first time, choose a <b>workers.dev</b> name if asked</td></tr>
+<tr><td>5</td><td>Your owner key is created and stored</td><td><b>Save it in a password manager.</b> It is shown once, then the screen is cleared</td></tr>
+<tr><td>6</td><td>14 tests against the live address</td><td>Expected: "14 passed, 0 failed", then your address</td></tr></table>
+<div class="step"><i>1</i><div><p><b>Open your site.</b> Visit your address, then <code>/campus</code>, then <code>/console</code> and sign in with the owner key.</p></div></div>
+<div class="step"><i>2</i><div><p><b>Look on a phone as well.</b> The campus picks a lighter picture there by itself.</p></div></div>
+<h2>The same by hand</h2>
+<pre>npm run check -- --fast
+cd apps/worker
+npx wrangler login
+cd ../..
+npm run deploy
+node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+cd apps/worker
+npx wrangler secret put OWNER_KEY
+cd ../..
+npm run smoke -- https://YOUR-ADDRESS</pre>
+<div class="note"><p><b>If publishing complains about the AI binding,</b> open <code>apps/worker/wrangler.jsonc</code>, delete the line that starts with <code>"ai"</code>, and run <code>npm run golive</code> again. The company works fully without it.</p></div>
+<h2>Your own domain (optional)</h2><p>Add the domain to Cloudflare, then Workers, infinity-ai, Settings, Domains and routes, Add custom domain. HTTPS is automatic. Then set <code>"workers_dev": false</code> in <code>wrangler.jsonc</code> and publish again, so there is one address.</p>
+
+<h1><span class="n">5</span>Protect the founder console</h1>
+<p>Your owner key is already one factor. Add an authenticator code as a second one before you share the address.</p>
+<div class="step"><i>1</i><div><p><b>Make a secret.</b></p><pre>node -e "const a='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',b=require('crypto').randomBytes(32);console.log([...b].map(x=>a[x%32]).join(''))"</pre></div></div>
+<div class="step"><i>2</i><div><p><b>Add it to your phone.</b> In Google Authenticator, Microsoft Authenticator or Aegis choose "enter a setup key". Account name: Infinity AI. Key: the text you just made. Type: time based.</p></div></div>
+<div class="step"><i>3</i><div><p><b>Store it on the server</b> (in <code>apps/worker</code>).</p><pre>npx wrangler secret put OWNER_TOTP</pre></div></div>
+<div class="step"><i>4</i><div><p><b>Test.</b> Sign out of the console and sign in again. It now needs the 6-digit code.</p></div></div>
+<figure><img src="img/ui-console.jpg"><figcaption>The founder console. Approvals, agents, conduct, hiring and the emergency stop.</figcaption></figure>
+
+<h1><span class="n">6</span>Add free AI models (optional)</h1>
+<p class="lead">Without any key the company already runs: agents use built-in dialogue that matches their character. With a free key they also write real code files, project summaries and meeting dialogue, and answer guests.</p>
+<h2>The credit-saving design</h2>
+<ul><li><b>Movement, moods, manners, meetings and rules use no AI calls at all.</b></li><li>One call writes a whole meeting, not one call per line, and only when someone is watching.</li><li>Code and proposals are written once and cached.</li><li>A hard daily cap: <code>LLM_DAILY_CALLS</code>, set to 120. When it is reached, agents continue with built-in dialogue.</li><li>A provider that fails is skipped for two minutes.</li></ul>
+<h2>Cloudflare Workers AI</h2><p>Already connected by the deploy. It includes 10,000 neurons a day free. Nothing to do.</p>
+<h2>Groq (recommended)</h2>
+<div class="step"><i>1</i><div><p>Open <a href="https://console.groq.com/keys">console.groq.com/keys</a>, sign up and create an API key.</p></div></div>
+<div class="step"><i>2</i><div><pre>cd apps/worker
+npx wrangler secret put GROQ_API_KEY</pre><p>Paste the key. In the console, open <b>Settings</b>: Groq should say "connected".</p></div></div>
+<h2>Google Gemini (backup)</h2>
+<div class="step"><i>1</i><div><p>Open <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> and create a key in a project without billing. Then:</p><pre>npx wrangler secret put GEMINI_API_KEY</pre></div></div>
+<div class="note"><p><b>Privacy.</b> Google's free tier may use prompts to improve its products. The code never sends guest questions or applicants' data to Gemini. Those go only to Groq or Workers AI, or stay on your server.</p></div>
+<h2>Change the limits</h2><p>Edit <code>"vars"</code> in <code>apps/worker/wrangler.jsonc</code> and deploy again. <code>"LLM_ENABLED": "false"</code> turns all AI calls off. Free model names change over time: if the console shows errors for a provider, put a current model name there.</p>
+
+<h1><span class="n">7</span>Automatic updates with GitHub (recommended)</h1>
+<p>After this, every change you push is tested and deployed by itself.</p>
+<div class="step"><i>1</i><div><p><b>Create an empty private repository</b> at <a href="https://github.com/new">github.com/new</a>, for example <code>infinity-ai</code>.</p></div></div>
+<div class="step"><i>2</i><div><p><b>Upload the project.</b></p><pre>git init -b main
+git add .
+git commit -m "Infinity AI"
+git remote add origin https://github.com/YOURNAME/infinity-ai.git
+git push -u origin main</pre><p>The file <code>.gitignore</code> already keeps secrets and caches out. Check that <code>.dev.vars</code> is not in the list of uploaded files.</p></div></div>
+<div class="step"><i>3</i><div><p><b>Create a Cloudflare token.</b> In the Cloudflare dashboard: profile, <b>API Tokens</b>, <b>Create Token</b>, template <b>Edit Cloudflare Workers</b>. Copy the token. Your account ID is on the Workers overview page.</p></div></div>
+<div class="step"><i>4</i><div><p><b>Store both in GitHub.</b> Repository, Settings, Secrets and variables, Actions, New repository secret:</p><ul><li><code>CLOUDFLARE_API_TOKEN</code></li><li><code>CLOUDFLARE_ACCOUNT_ID</code></li></ul><p>Optional: under Variables add <code>SITE_URL</code> with your address, and each release is tested on the live site.</p></div></div>
+<div class="step"><i>5</i><div><p><b>Push any change</b> and open the Actions tab.</p><p class="ok">Expected: "Test and deploy" turns green.</p></div></div>
+
+<h1><span class="n">8</span>Let agents deliver to GitHub (optional)</h1>
+<p>Agents can open real pull requests with the code they write. GitHub runs the checks for free on public repositories. This needs an AI key from section 6.</p>
+<div class="step"><i>1</i><div><p>Create a new <b>public</b> repository only for the agents, for example <code>infinity-agents-work</code>, with a README. Do not use a repository that holds anything important.</p></div></div>
+<div class="step"><i>2</i><div><p>Copy the folder <code>docs/agent-repo/.github</code> into it and commit. This adds the checks.</p></div></div>
+<div class="step"><i>3</i><div><p>Create a <b>fine-grained token</b>: GitHub, Settings, Developer settings. Limit it to that one repository with <b>Contents: read and write</b> and <b>Pull requests: read and write</b>. Nothing else.</p></div></div>
+<div class="step"><i>4</i><div><pre>cd apps/worker
+npx wrangler secret put GITHUB_TOKEN</pre><p>In <code>wrangler.jsonc</code> set <code>"GITHUB_REPO": "YOURNAME/infinity-agents-work"</code>, then <code>npm run deploy</code>.</p></div></div>
+<div class="note red"><p><b>Treat agent code as untrusted.</b> Never merge it into a real product without reading it. The checks run with a read-only token and no secrets.</p></div>
+
+<h1 class="pb"><span class="n">9</span>Production checklist</h1>
+<p>Finish this list before you share the address widely.</p>
+<h2>Security</h2><ul class="check"><li>OWNER_KEY was made by <code>npm run golive</code>, or is random and at least 24 characters</li><li>OWNER_TOTP is set and tested</li><li>Two-factor login is on for Cloudflare and GitHub</li><li>No payment method is stored in Cloudflare</li><li><code>.dev.vars</code> is not in GitHub</li></ul>
+<h2>Checks to run</h2><ul class="check"><li><code>npm run check</code> ends with "Ready to publish." It covers types, 55 engine tests, 31 server checks with the office open and again closed, 14 page checks, 12 browser journeys, 15 physics checks and a deploy rehearsal</li><li><code>npm run smoke -- https://YOUR-ADDRESS</code> says 14 passed</li><li>The site opens on a phone and a laptop</li><li>Company, Ledger, "Verify history" says intact</li><li>Emergency stop works, then release it</li><li>A backup has been downloaded once, and restored once, after hours</li></ul>
+<h2>Legal (before you open registration to the public)</h2><ul class="check"><li><code>OWNER_CONTACT</code> in <code>apps/worker/wrangler.jsonc</code> is filled in. It appears on the privacy page</li><li>A lawyer has reviewed the privacy and terms pages. India's DPDP Act, 2023 and Rules, 2025 apply to the questionnaire</li><li>You searched trademarks and domains for the name "Infinity AI". It is common in technology</li><li>The page <code>/credits</code> and the file <code>docs/THIRD_PARTY.md</code> stay in place. Several 3D models are free only if their makers are credited (CC BY 4.0)</li></ul>
+<h2>Nice to have</h2><ul class="check"><li>A free uptime monitor that checks <code>/api/health</code> every few minutes</li><li>A weekly backup (section 11)</li></ul>
+
+<h1><span class="n">10</span>Free limits and what they mean</h1>
+<p>Limits checked on 30 November 2026. Providers change them, so check the linked pages now and then.</p>
+<table><tr><th>Resource</th><th>Free each day</th><th>What Infinity AI uses</th></tr>
+<tr><td>Website and 3D files</td><td>Unlimited requests</td><td>About 9 MB to open the campus, about 30 MB after looking around, then cached for a week</td></tr>
+<tr><td>Worker and Durable Object requests</td><td>100,000</td><td>About 620 to run the company. Each visitor adds 5 to 20</td></tr>
+<tr><td>Durable Object running time</td><td>13,000 GB-seconds</td><td>At most 4,400 if awake all office hours</td></tr>
+<tr><td>Database rows written</td><td>100,000</td><td>About 3,000. Short rate limits are kept in memory, so a flood of requests cannot use this up</td></tr>
+<tr><td>Database size</td><td>1 GB per object</td><td>About 0.2 MB a day; recordings are removed after 120 days</td></tr>
+<tr><td>CPU per minute of office time</td><td>Short bursts only</td><td>1.6 ms typical, 5 ms at the 95th percentile (measured)</td></tr>
+<tr><td>Groq</td><td>1,000 requests, 200,000 tokens per model</td><td>At most 120 calls</td></tr>
+<tr><td>Workers AI</td><td>10,000 neurons</td><td>Only when Groq is not available</td></tr>
+<tr><td>GitHub Actions</td><td>Free on public repositories</td><td>About 2 minutes per push</td></tr></table>
+<div class="note blue"><p><b>If you become popular.</b> Roughly 5,000 visitors a day fit in the free plan because the world is computed in each visitor's browser. If you reach the request limit, the site itself still opens and shows replays; only the live feed waits until 00:00 UTC.</p></div>
+<p class="mut">Sources: <a href="https://developers.cloudflare.com/durable-objects/platform/pricing/">Durable Objects pricing</a>, <a href="https://developers.cloudflare.com/durable-objects/platform/limits/">limits</a>, <a href="https://developers.cloudflare.com/workers-ai/platform/pricing/">Workers AI pricing</a>, <a href="https://console.groq.com/docs/rate-limits">Groq rate limits</a>.</p>
+
+<h1 class="pb"><span class="n">11</span>Running the company day to day</h1>
+<p class="lead">Nothing has to be done each day. The company opens, works and closes on its own. These are the things you may want to do.</p>
+<table><tr><th style="width:30%">You want to</th><th>Do this</th></tr>
+<tr><td>Approve a client brief or a post</td><td>Console, Approvals</td></tr>
+<tr><td>Give the company an idea</td><td>Console, Projects, New project idea</td></tr>
+<tr><td>Override a decision</td><td>Console, Projects, open the project, write a reason</td></tr>
+<tr><td>Keep an agent the company decided to let go</td><td>Console, Approvals, Decline the exit before the day ends</td></tr>
+<tr><td>Stop everything now</td><td>Console, Simulation, Emergency stop</td></tr>
+<tr><td>Cause an event</td><td>Console, Simulation: power cut, escalation, celebration, festival</td></tr>
+<tr><td>Change the founder's name</td><td>Console, Settings</td></tr>
+<tr><td>Change holidays</td><td><code>packages/engine/src/time.ts</code>, then deploy. Do this every January</td></tr>
+<tr><td>Change office hours</td><td><code>packages/engine/src/time.ts</code>: OPEN, CLOSE, DAY_START, DAY_END, and the cron line in <code>wrangler.jsonc</code></td></tr>
+<tr><td>Change headcount, margins, limits</td><td><code>packages/engine/src/company.ts</code>: CONFIG at the top, then <code>npm test</code> and deploy</td></tr>
+<tr><td>Read the server log</td><td><code>cd apps/worker</code> then <code>npx wrangler tail</code></td></tr></table>
+<h2>Backups</h2><ul><li><b>Download:</b> Console, Settings, Download backup. It holds the company and the full ledger. Keep it weekly.</li><li><b>Restore:</b> Console, Settings, choose the file, Restore. It works only when the office is closed, tests the file first, and records the restore in the ledger. The ledger and personal agents are not changed.</li><li><b>Automatic:</b> Cloudflare keeps point-in-time recovery for SQLite Durable Objects for 30 days.</li></ul>
+<h2>Updating</h2><pre>npm run golive</pre><p>It tests, publishes and checks the live site again. <code>npm run deploy</code> only builds and publishes. Visitors reconnect by themselves, and a tab left open loads the new version when it needs to. Deploy outside office hours when you change the engine: today's recording was made with the old rules and may replay differently.</p>
+<h2>Rolling back</h2><pre>cd apps/worker
+npx wrangler rollback</pre>
+<h2>Deleting everything</h2><p>Dashboard, Workers, infinity-ai, Settings, Delete. This removes the site and its database permanently.</p>
+
+<h2>If something goes wrong in public</h2>
+<table><tr><th style="width:30%">Situation</th><th>Do this, in order</th></tr>
+<tr><td>A release broke the site</td><td>In <code>apps/worker</code>: <code>npx wrangler rollback</code>. Then <code>npm run smoke -- ADDRESS</code></td></tr>
+<tr><td>Agents do something unwanted</td><td>Console, Simulation, Emergency stop. Nothing moves until you release it</td></tr>
+<tr><td>Abusive visitors</td><td>Console, Moderation. In Cloudflare, Security, turn on Bot Fight Mode (free)</td></tr>
+<tr><td>You think someone has your key</td><td>Set a new one: <code>npx wrangler secret put OWNER_KEY</code>. Every session ends at once. Do the same with OWNER_TOTP</td></tr>
+<tr><td>"Verify history" fails</td><td>Download a backup, note the number shown, use point-in-time recovery or restore an older backup after hours</td></tr>
+<tr><td>A person asks for deletion</td><td>They can do it at <code>/me</code> with their agent key. If they lost the key: Console, Settings, People who made an agent, Delete</td></tr></table>
+
+<h1><span class="n">12</span>Troubleshooting</h1>
+<table><tr><th style="width:34%">What you see</th><th>Cause and fix</th></tr>
+<tr><td>"Replay" instead of "Live"</td><td>It is outside 8:25 to 18:00 IST, a weekend or a holiday. This is normal</td></tr>
+<tr><td>Campus loads but nobody is there</td><td>Wait 10 seconds for the people to download. If it stays, reload. Before 8:40 most agents have not arrived</td></tr>
+<tr><td>"The owner key is not set"</td><td>In <code>apps/worker</code>: <code>npx wrangler secret put OWNER_KEY</code>. Check the spelling</td></tr>
+<tr><td>"Too many attempts"</td><td>Wait 15 minutes</td></tr>
+<tr><td>Authenticator code never matches</td><td>The phone clock is wrong. Turn on automatic time</td></tr>
+<tr><td>"The company server is not connected"</td><td>You are viewing the files without the Worker. Use <code>npm run dev</code> or the deployed address</td></tr>
+<tr><td>wrangler: "not logged in" or "token has expired"</td><td><code>npm run golive</code> signs you in, or <code>npx wrangler login</code> in <code>apps/worker</code></td></tr>
+<tr><td>Local run stops at "Establishing remote connection"</td><td>Use <code>npm run dev</code>, which needs no login</td></tr>
+<tr><td>The 3D view is slow</td><td>The picture steps down by itself. You can fix it in Menu, Picture quality. On a laptop, plug in and leave "Power saver": it halves the speed of the graphics card. The list button is a 2D view</td></tr><tr><td>"The graphics card stopped the picture"</td><td>The computer reset its graphics driver. Press Load again and choose a lower picture quality</td></tr><tr><td>Something you added from another site does not load</td><td>The security policy allows only your own files. Add the address in <code>apps/web/public/_headers</code></td></tr><tr><td>Local API tests fail with "too many today"</td><td>They were run twice on one database. Use <code>npm run check</code>, which starts clean each time</td></tr>
+<tr><td>"3D is not available here"</td><td>The browser has no WebGL 2. Turn on hardware acceleration or use the Company pages</td></tr>
+<tr><td>AI calls stay at zero</td><td>Calls happen only when something needs writing: a meeting being watched, a finished story, a new proposal, a guest question</td></tr>
+<tr><td>Port 8787 is busy</td><td>Close the other terminal, or add <code>--port 8790</code></td></tr>
+<tr><td>A daily limit is reached</td><td>Wait until 05:30 IST (00:00 UTC). Nothing is charged</td></tr></table>
+
+<h1><span class="n">13</span>How the system fits together</h1>
+<figure><svg viewBox="0 0 700 380" width="100%"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475467"/></marker></defs>
+<g font-size="12.5" fill="#101828"><rect x="10" y="20" width="205" height="150" rx="10" fill="#eef2ff"/><text x="24" y="44" font-weight="700">Visitor's browser</text><text x="24" y="68">3D campus (three.js)</text><text x="24" y="88">Same engine as the server</text><text x="24" y="108">Replays any day by itself</text><text x="24" y="128">Website, careers, console</text>
+<rect x="285" y="20" width="180" height="150" rx="10" fill="#e0f2fe"/><text x="299" y="44" font-weight="700">Cloudflare Worker</text><text x="299" y="68">Serves the files</text><text x="299" y="88">API, login, rate limits</text><text x="299" y="108">Short edge cache</text><text x="299" y="128">Cron wake-up</text>
+<rect x="285" y="215" width="405" height="150" rx="10" fill="#ecfdf3"/><text x="299" y="239" font-weight="700">Durable Object: the company</text><text x="299" y="263">Engine steps once a second of office time</text><text x="299" y="283">SQLite: ledger (hash chain), days, commands,</text><text x="299" y="303">agents, approvals, AI usage</text><text x="299" y="323">One thread, so no double booking and no lost updates</text>
+<rect x="520" y="20" width="170" height="150" rx="10" fill="#fffaeb"/><text x="534" y="44" font-weight="700">Free AI (optional)</text><text x="534" y="68">Groq</text><text x="534" y="88">Workers AI</text><text x="534" y="108">Gemini</text><text x="534" y="128">Daily cap, then</text><text x="534" y="146">built-in dialogue</text></g>
+<g stroke="#475467" stroke-width="1.6" fill="none"><path d="M215 70H285" marker-end="url(#a)" marker-start="url(#a)"/><path d="M375 170V215" marker-end="url(#a)" marker-start="url(#a)"/><path d="M605 215V170" marker-end="url(#a)"/><path d="M115 170V290H285" marker-end="url(#a)" marker-start="url(#a)"/></g><text x="130" y="282" font-size="11.5" fill="#475467">live commands</text></svg><figcaption>The server sends a snapshot and later only the changes that come from outside. Every browser then computes the same second.</figcaption></figure>
+<h2>Security in place</h2><ul><li>Owner sessions are signed, HttpOnly, SameSite=Strict cookies that last 8 hours</li><li>Login, questions, briefs, registration and live connections are rate limited</li><li>Every page is sent with a strict content security policy, HTTPS only, no framing and no camera, microphone or location access</li><li>Guest text is checked for abuse, personal data and instructions before anything reads it</li><li>Agent keys are stored only as a hash</li><li>Model output is text only. It cannot approve, pay, hire or change a number</li><li>The ledger has one writer. Events and the snapshot are saved in one step, so a restart neither loses nor repeats anything. This was tested by killing the server in the middle of a day and at closing time</li><li>Deleting an agent removes its data from recordings and replaces its name in the ledger. Those rows are marked as redacted and the rest of the chain can still be verified</li></ul>
+<h2>Known limits of version 1.1</h2><ul><li>Speech is text with captions. Voices and lip-sync are not included</li><li>Agents' code runs in GitHub's checks, not in a private sandbox</li><li>Not yet tried on the real services: Cloudflare's own servers, AI keys, GitHub delivery. The go-live command tests the live site and says what fails</li><li>Physics is for visitors: people, doors, chairs and balls push back, but the company's own decisions never depend on it</li><li>Interviews that involve a real person's agent are hidden in the page, but a skilled visitor could inspect the simulation data in their own browser</li></ul>
+
+<h2>The 3D campus and its files</h2>
+<table><tr><th style="width:26%">Part</th><th>What it is</th></tr>
+<tr><td>Picture</td><td>three.js with real shadows, photographed skies and surfaces, contact shadows and film-like colour. Four quality levels; Auto picks one for the computer and lowers it when needed</td></tr>
+<tr><td>People</td><td>35 full-detail bodies with captured motion. Detailed versions load only for the people near you</td></tr>
+<tr><td>Physics</td><td>Rapier. Walls, furniture, cars and people are solid; chairs roll, balls bounce, doors swing on springs, flags and water move. It loads after the campus opens</td></tr>
+<tr><td>Loading</td><td>The grounds, building, sky and trees open first. Furniture, people and traffic arrive behind them</td></tr>
+<tr><td>Caching</td><td>Program files for a year, 3D files for a week. If you replace a 3D file, give it a new name so visitors see it at once</td></tr>
+<tr><td>Sources</td><td><code>scripts/assets</code> rebuilds every model and texture from its free source. <code>docs/THIRD_PARTY.md</code> lists the makers</td></tr></table>
+
+<h1><span class="n">14</span>Continue with Claude</h1>
+<p>If you stop, run out of credits or open a new session, nothing is lost. The project remembers.</p>
+<table><tr><th style="width:30%">File</th><th>Purpose</th></tr><tr><td><code>CLAUDE.md</code></td><td>Read automatically. Tells Claude the rules and to read the next file first</td></tr><tr><td><code>PROJECT_MEMORY.md</code></td><td>Where to resume, decisions, and a log with a timestamp for every step</td></tr><tr><td><code>PLAN.md</code></td><td>The full plan with ticked boxes</td></tr></table>
+<p>Open the folder in Claude Code and type:</p><pre>Continue from PROJECT_MEMORY.md</pre><p>To add your own note to the log: <code>npm run log -- "your note"</code></p>
+<h2>All commands on one page</h2>
+<table><tr><th style="width:52%">Command</th><th>What it does</th></tr><tr><td><code>npm ci</code></td><td>Installs the packages</td></tr><tr><td><code>npm run dev</code></td><td>Runs everything locally</td></tr><tr><td><code>npm test</code></td><td>Runs the engine tests</td></tr><tr><td><code>npm run typecheck</code></td><td>Checks types</td></tr><tr><td><code>npm run check</code></td><td>Every test, on clean servers. Add <code>-- --fast</code> to skip the browser</td></tr><tr><td><code>npm run golive</code></td><td>Checks, signs in, publishes, sets the key, tests the live site</td></tr><tr><td><code>npm run smoke -- ADDRESS</code></td><td>Tests a running site, changing nothing</td></tr><tr><td><code>npm run deploy</code></td><td>Builds and publishes, nothing else</td></tr><tr><td><code>npx wrangler login</code></td><td>Connects Cloudflare</td></tr><tr><td><code>npx wrangler secret put NAME</code></td><td>Stores a secret (in apps/worker)</td></tr><tr><td><code>npx wrangler secret list</code></td><td>Shows which secrets exist</td></tr><tr><td><code>npx wrangler tail</code></td><td>Live server log</td></tr><tr><td><code>npx wrangler rollback</code></td><td>Returns to the previous version</td></tr><tr><td><code>node scripts/build-pdfs.mjs</code></td><td>Rebuilds both PDFs</td></tr></table>

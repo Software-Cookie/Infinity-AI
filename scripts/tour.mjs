@@ -1,0 +1,22 @@
+// BASE=http://127.0.0.1:8787 node scripts/tour.mjs <outDir> [only]   Fixed set of viewpoints, so every visual change can be compared.
+import { chromium } from 'playwright-core'; import fs from 'node:fs';
+const out = process.argv[2] || '.cache/tour', only = process.argv[3]; fs.mkdirSync(out, { recursive: true }); const base = process.env.BASE || 'http://127.0.0.1:8787'; const T = Number(process.env.T || 46800); const W = Number(process.env.W || 1500), H = Number(process.env.H || 850);
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--force_high_performance_gpu'] }); const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }); const seen = new Set(); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !seen.has(m.text())) { seen.add(m.text()); console.log('[' + m.type() + ']', m.text().slice(0, 300)); } }); p.on('pageerror', e => console.log('[pageerror]', e.message.slice(0, 400), (e.stack || '').split('\n')[1]));
+await p.goto(base + '/campus' + (process.env.Q || ''), { waitUntil: 'load' }); await p.waitForFunction(() => window.__view && window.__source?.world, null, { timeout: 60000 }); console.log('gpu', await p.evaluate(() => { const g = window.__view.renderer.getContext(); const e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; }));
+await p.evaluate(async t => { const s = window.__source; if (s.mode !== 'replay') await s.replay(s.date || '2026-11-27', t, 1); s.seek(t); s.playing = true; }, T); await p.waitForTimeout(Number(process.env.WARM || 9000));
+const shot = async (n, f, wait = 3500) => { if (only && !n.match(only)) return; await p.evaluate(f); await p.waitForTimeout(wait); await p.screenshot({ path: `${out}/${n}.png` }); console.log(n, JSON.stringify(await p.evaluate(() => { const v = window.__view; return { fps: Math.round(v.fps), calls: v.renderer.info.render.calls, tris: v.renderer.info.render.triangles, q: v.quality }; }))); };
+await shot('1_campus', () => window.__view.setMode('campus', true));
+await shot('2_enter_f0', () => window.__view.setFloor(0));
+await shot('3_f1', () => window.__view.setFloor(1));
+await shot('4_f2', () => window.__view.setFloor(2));
+await shot('5_stack', () => window.__view.setMode('stack'));
+await shot('6_walk_gate', () => { const v = window.__view; v.setMode('walk'); v.walkPos.set(0, 0, 31); v.walkYaw = Math.PI; });
+await shot('7_walk_door', () => { const v = window.__view; v.walkPos.set(-4, 0, 19); v.walkYaw = Math.PI; });
+await shot('8_walk_lobby', () => { const v = window.__view; v.walkPos.set(-4, 0, 11); v.walkYaw = Math.PI; });
+await shot('9_walk_lobby_out', () => { const v = window.__view; v.walkPos.set(-4, 0, 7); v.walkYaw = 0; });
+await shot('a_cafe_window', () => { const v = window.__view; v.walkPos.set(12, 0, 3.3); v.walkYaw = 0.3; });
+await shot('b_lookroom_cafe', () => { const v = window.__view; v.setMode('campus', true); v.lookRoom('cafe'); });
+await shot('c_lookroom_ceo', () => window.__view.lookRoom('ceo'));
+await shot('d_follow', () => { const v = window.__view; const w = window.__source.world; const id = w.s.order.find(i => w.s.agents[i].st === 'in' && w.s.agents[i].f === 1 && w.s.agents[i].sit) || w.s.order.find(i => w.s.agents[i].st === 'in'); v.followAgent(id); }, 5000);
+await shot('e_follow2', () => { const v = window.__view; const w = window.__source.world; const id = w.s.order.filter(i => w.s.agents[i].st === 'in' && w.s.agents[i].leg)[0] || w.s.order.filter(i => w.s.agents[i].st === 'in')[3]; v.followAgent(id); }, 5000);
+await b.close();

@@ -1,0 +1,5 @@
+// Renders a face picture for every person model:  BASE=http://127.0.0.1:4173 node scripts/faces.mjs [only]
+import { chromium } from 'playwright-core'; import sharp from 'sharp'; import fs from 'node:fs';
+const base = process.env.BASE || 'http://127.0.0.1:4173', out = 'apps/web/public/faces'; fs.mkdirSync(out, { recursive: true }); const models = fs.readdirSync('apps/web/public/people').filter(f => f.endsWith('.glb') && !f.startsWith('clips')).map(f => f.replace('.glb', '')).filter(m => !process.argv[2] || m.includes(process.argv[2]));
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--force_high_performance_gpu'] }); const p = await b.newPage({ viewport: { width: 320, height: 320 }, deviceScaleFactor: 1 });
+for (const m of models) { await p.goto(`${base}/face?m=${m}`); await p.waitForFunction(n => document.querySelector('canvas')?.dataset.hd === n, m, { timeout: 30000 }); await p.waitForTimeout(900); await sharp(await p.screenshot()).resize(160, 160).webp({ quality: 84 }).toFile(`${out}/${m}.webp`); } console.log(models.length, 'faces'); await b.close();

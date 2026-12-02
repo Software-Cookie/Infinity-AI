@@ -1,0 +1,19 @@
+// Checks a running site from the outside, changing nothing:  node scripts/smoke.mjs https://infinity-ai.<name>.workers.dev
+import assert from 'node:assert/strict';
+const base = (process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787').replace(/\/$/, ''); let n = 0, bad = 0; const ok = async (name, f) => { try { const note = await f(); n++; console.log('  pass', name, note ? '(' + note + ')' : ''); } catch (e) { bad++; console.error('  FAIL', name, '-', e.message.split('\n')[0]); } };
+const get = (p, o) => fetch(base + p, { signal: AbortSignal.timeout(30000), ...o }); let html = '';
+await ok('home page', async () => { const r = await get('/'); assert.equal(r.status, 200); html = await r.text(); assert.match(html, /Infinity AI/); });
+await ok('security headers on pages', async () => { const h = (await get('/')).headers; assert.match(h.get('content-security-policy') ?? '', /script-src 'self' 'wasm-unsafe-eval'/); assert.match(h.get('strict-transport-security') ?? '', /max-age=31536000/); assert.equal(h.get('x-frame-options'), 'DENY'); });
+await ok('every address opens the app', async () => { for (const p of ['/campus', '/company', '/careers', '/me', '/console', '/privacy', '/credits']) { const r = await get(p); assert.equal(r.status, 200, p); assert.match(await r.text(), /id="root"/); } });
+await ok('scripts are cached for a year', async () => { const js = /src="(\/assets\/[^"]+\.js)"/.exec(html)[1]; const r = await get(js); assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /javascript/); assert.match(r.headers.get('cache-control'), /immutable/); });
+await ok('3D files are served', async () => { for (const p of ['/sky/day.jpg', '/people/clips_m.glb', '/models/laptop.glb', '/tex/grass_c.webp', '/seed.json']) { const r = await get(p); assert.equal(r.status, 200, p); assert.ok(!/text\/html/.test(r.headers.get('content-type')), p + ' is missing'); } });
+await ok('health', async () => { const j = await (await get('/api/health')).json(); assert.equal(j.ok, true); return 'version ' + j.version; });
+await ok('company state', async () => { const t0 = Date.now(), r = await get('/api/state'); const t = await r.text(), j = JSON.parse(t); assert.equal(typeof j.open, 'boolean'); return (j.open ? 'open' : 'closed') + ', ' + (t.length / 1024).toFixed(0) + ' KB, ' + (Date.now() - t0) + ' ms'; });
+await ok('summary has the staff', async () => { const j = await (await get('/api/summary')).json(); assert.ok(j.staff >= 20); return j.staff + ' staff, contact ' + (j.contact ? 'set' : 'NOT set'); });
+await ok('private data stays private', async () => { const j = await (await get('/api/summary')).json(); assert.deepEqual(j.company.memory, {}); assert.ok(j.company.candidates.every(c => c.userId === undefined)); });
+await ok('ledger chain', async () => { const j = await (await get('/api/ledger/verify')).json(); assert.equal(j.ok, true, JSON.stringify(j)); return j.rows + ' records'; });
+await ok('console is locked', async () => { assert.equal((await get('/api/console')).status, 401); });
+await ok('owner key is set', async () => { const r = await get('/api/owner/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"key":"smoke-test-wrong-key"}' }); assert.ok([401, 429].includes(r.status), 'run: npx wrangler secret put OWNER_KEY'); });
+await ok('other sites cannot post', async () => { assert.equal((await get('/api/briefs', { method: 'POST', headers: { origin: 'https://evil.example', 'content-type': 'application/json' }, body: '{}' })).status, 403); });
+await ok('live connection', () => new Promise((res, rej) => { const ws = new WebSocket(base.replace(/^http/, 'ws') + '/api/ws'); const t = setTimeout(() => rej(new Error('no answer')), 12000); ws.onmessage = e => { clearTimeout(t); ws.close(); res(JSON.parse(e.data).k); }; ws.onerror = () => { clearTimeout(t); rej(new Error('refused')); }; }));
+console.log(`${n} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

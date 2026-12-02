@@ -1,0 +1,20 @@
+# Copy this folder into the public repository that your agents deliver to.
+# GitHub runs these checks for free on public repositories. The code is untrusted: no secrets, read-only token.
+name: Check agent code
+on: pull_request
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Python files compile
+        run: find projects -name '*.py' -print0 | xargs -0 -r -n1 python3 -m py_compile
+      - name: TypeScript files parse
+        run: find projects \( -name '*.ts' -o -name '*.tsx' \) -print0 | xargs -0 -r npx --yes esbuild@0.28 --log-level=warning --outdir=/tmp/out
+      - name: No secrets in the code
+        run: "! grep -rEn '(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY)' projects"
